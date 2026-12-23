@@ -1719,6 +1719,8 @@ MOOD={smile:['melt','blank','laugh','tongue','lazy'],o:['wow','nervous','dizzy',
 const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const face=c=>{const s=SP[c.s];if(!c.fs||c.fp!==c.s){const an=s.p.includes('angry'),l=an?['angry','pout','grin','smug']:MOOD[s.m]||MOOD.smile;c.fp=c.s;c.fs=[...new Set([...mix(l).slice(0,3),...mix(Object.keys(FACE)).slice(0,an?2:4)])]}const o=c.fs.filter(k=>k!==c.fc);return c.fc=o[Math.floor(R()*o.length)]};
 const root=i=>{while(SP[i].k)i=SP[i].q[1];return i};
+/* 無容器版的第二、三隻:自己,或合成牠的其中一種,機會相同;沒有組合的一般種維持「自己或環境會出現的一般種」 */
+function kid(p){const s=SP[p],n=s.k?[]:natural();return n.length&&R()<.34?any(n):any([...new Set([p,...s.k?[s.q[1]]:[],...s.k===1?[s.q[2]]:[]])])}
 function child(p){const n=natural();if(n.length&&R()<.34)return any(n);if(SP[p].k)return R()<.5?p:root(p);return p===2?0:p}
 const text=(x,y,s,c='#d9412f')=>quiet||fx.push({x,y,vx:0,vy:-34,s,c,l:1.1,m:1.1});
 const burst=(x,y,r=18)=>{if(!quiet)fx.push({x,y,boom:clamp(r,14,42),l:.66,m:.66,vx:0,vy:0,a:R()*TAU})};
@@ -1752,9 +1754,9 @@ function step(dt){
   if(c.hop<0){const e=run?1:.35;c.hop=(1.6+R()*3.4)/e;const q=(R()-.5)*110*e*(OPEN?1.7:1),h=(15+R()*60)*e*(OPEN?1.9:1);c.vx+=ux*h-uy*q;c.vy+=uy*h+ux*q}
   const lf=(run?26:8)*(wet?.5:1)*(1+Math.sin(c.ph));c.vx+=(gx*gp+ux*lf+ix*700)*dt;c.vy+=(gy*gp+uy*lf+iy*700)*dt;const dr=Math.exp(-dt*(wet?.8:.5));c.vx*=dr;c.vy*=dr;c.x+=c.vx*dt;c.y+=c.vy*dt;bounds(c);
   if(run){c.g+=dt*trait("g");if(c.l<4&&c.g>[0,7,13,22][c.l]){c.g=0;c.l++;c.pop=1;c.fl=.2;lvup(c.x,c.y);beep(520+c.l*60,.1,780+c.l*60,'sine',.05)}
-   else if(c.l>=3&&cs.length<cap()&&c.g>3&&R()<dt*(c.l===4?.06:.015)*trait("s")){/* 母體爆開消失,彈出 2~3 隻小的;第一隻一定跟母體同種 */
-    const n=Math.min(R()<.45?3:2,cap()-cs.length+1),a0=R()*TAU;burst(c.x,c.y,r);lvup(c.x,c.y);beep(260,.16,820,'triangle',.12);cs=cs.filter(k=>k!==c);
-    for(let i=0;i<n;i++){const a=a0+i*TAU/n+(R()-.5)*.6,v=80+R()*60,k=mk(i?child(c.s):c.s,1,c.x+Math.cos(a)*r*.5,c.y+Math.sin(a)*r*.5);k.vx=Math.cos(a)*v;k.vy=Math.sin(a)*v;k.jt=.55;cs.push(k)}}}}
+   else if(c.l>=3&&cs.length<cap()&&c.g>3&&R()<dt*(c.l===4?.06:.015)*trait("s")){/* 母體爆開消失,彈出 2~3 隻小的;第一隻一定跟母體同種;無容器版第一隻一定是小白糰 */
+    const n=Math.min(R()<(OPEN?.5:.45)?3:2,cap()-cs.length+1),a0=R()*TAU;burst(c.x,c.y,r);lvup(c.x,c.y);beep(260,.16,820,'triangle',.12);cs=cs.filter(k=>k!==c);
+    for(let i=0;i<n;i++){const a=a0+i*TAU/n+(R()-.5)*.6,v=80+R()*60,k=mk(OPEN?i?kid(c.s):0:i?child(c.s):c.s,1,c.x+Math.cos(a)*r*.5,c.y+Math.sin(a)*r*.5);k.vx=Math.cos(a)*v;k.vy=Math.sin(a)*v;k.jt=.55;cs.push(k)}}}}
  for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){const a=cs[i],b=cs[j],ra=rad(a),rb=rad(b),m=ra+rb,dx=b.x-a.x,dy=b.y-a.y,q=Math.hypot(dx,dy)||1;if(q>=m*.97)continue;const p=(m*.97-q),nx=dx/q,ny=dy/q,wa=rb*rb/(ra*ra+rb*rb),wb=1-wa;a.x-=nx*p*wa;a.y-=ny*p*wa;b.x+=nx*p*wb;b.y+=ny*p*wb;const v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(v>0){const e=1.8*v;a.vx-=e*nx*wa;a.vy-=e*ny*wa;b.vx+=e*nx*wb;b.vy+=e*ny*wb;if(v>16){jelly(a);jelly(b)}}
   if(run&&a.l>2&&b.l>2&&a.cd<0&&b.cd<0){a.cd=b.cd=2;const k=mutant(a.s,b.s);if(k>=0&&R()<(a.s===b.s?.05:.16)*(S.lk?2:1)*trait("m")*(S.n[k]?1:1.6)){cs=cs.filter(c=>c!==a&&c!==b);const n=mk(k,2,(a.x+b.x)/2,(a.y+b.y)/2);n.l=Math.max(2,Math.min(a.l,b.l)-1);n.vx=(a.vx+b.vx)/2;n.vy=(a.vy+b.vy)/2;n.pop=0;n.fz=.4;cs.push(n);quiet||fx.push({x:n.x,y:n.y,vx:0,vy:0,s:'合體!',c:'#ff8a12',z:25,st:1,l:1.2,m:1.2});tune([440,660,990]);return}}}
  if(OPEN){/* 互相推擠之後也不能超出範圍 */const[x,y,w,h]=box(0,W,H);for(const c of cs){const r=rad(c);c.x=clamp(c.x,x+r,x+w-r);c.y=clamp(c.y,y+r,y+h-r)}}
@@ -1771,7 +1773,12 @@ function grab(c){cs=cs.filter(k=>k!==c);const p=pts(c),first=!S.n[c.s];S.n[c.s]=
 function nextNew(){if(showing||!queue.length||document.querySelector('dialog[open]'))return;const i=queue.shift();showing=SP[i];const n=Object.keys(S.n).length;$('nk').textContent=`發現新種!(${KIND[showing.k]})`;$('nn').textContent=showing.n;$('nd').textContent=showing.t;$('nok').textContent=`記錄到圖鑑 ${n}/${ALL}`;$('new').showModal();tune([523,659,784,1047])}
 $('nok').onclick=()=>$('new').close();$('new').addEventListener('close',()=>{showing=null;setTimeout(nextNew,250)});
 /* ---------- 畫面 ---------- */
-function fit(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;const ow=W,oh=H;W=r.width;H=r.height;N=Math.round($('nav').offsetHeight);$('app').style.setProperty('--nav',N+'px');{const q=getComputedStyle($('stage'));SB=(parseFloat(q.scrollPaddingBottom)||0)*.6;ST0=parseFloat(q.scrollPaddingTop)||0}D=Math.min(devicePixelRatio||1,2);cv.width=W*D;cv.height=(H+N)*D;sceneKey='';if(ow)cs.forEach(c=>{c.x*=W/ow;c.y*=H/oh});if(ready)draw(prev)}
+function fit(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;const ow=W,oh=H;W=r.width;H=r.height;N=Math.round($('nav').offsetHeight);$('app').style.setProperty('--nav',N+'px');{const q=getComputedStyle($('stage'));SB=(parseFloat(q.scrollPaddingBottom)||0)*.6;ST0=parseFloat(q.scrollPaddingTop)||0;if(OPEN&&ST0&&!tallN)tall()}D=Math.min(devicePixelRatio||1,2);cv.width=W*D;cv.height=(H+N)*D;sceneKey='';if(ow)cs.forEach(c=>{c.x*=W/ow;c.y*=H/oh});if(ready)draw(prev)}
+/* iPhone 主畫面模式、背景畫到時間列後面時,系統一開始給的高度會少一個時間列,底部露出一條空白。
+   把根元素設成 100vh,系統會在一秒內把畫面補到全高;兩秒後還沒補滿就退回 100%,免得底部的跳跳被切掉 */
+let tallN=0;const short=()=>innerHeight<innerWidth?false:innerHeight<screen.height-4;
+function tall(){if(navigator.standalone!==true||tallN===2||!short())return;tallN=1;const z=h=>{document.documentElement.style.height=document.body.style.height=h};z('100vh');setTimeout(()=>{if(short()){tallN=2;z('')}},2000)}
+document.addEventListener('visibilitychange',()=>{if(OPEN&&ST0&&!document.hidden)setTimeout(tall,300)});
 const sizeWatch=new ResizeObserver(fit);sizeWatch.observe($('stage'));
 function label(s,x,y,c,z=17){G.font=`800 ${z}px HopDoll,"PingFang TC","Microsoft JhengHei",sans-serif`;G.textAlign='center';G.lineJoin='round';G.lineWidth=5;G.strokeStyle='#fff';x=clamp(x,46,W-46);G.strokeText(s,x,y);G.fillStyle=c;G.fillText(s,x,y)}
 const stoneAt=()=>{const[x,y,w,h]=box(S.con,W,H);return[x+w*.5,y+h*.93,Math.min(W*.07,28)]};
