@@ -1,5 +1,5 @@
 /* 先用手機裡存的版本,沒有網路也能玩;有新版時在背景換好,下次打開生效 */
-const V='hoplabopen-0744a0c462',FILES=["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const V='hoplabopen-f7f03fff4b',FILES=["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('hoplabopen-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
